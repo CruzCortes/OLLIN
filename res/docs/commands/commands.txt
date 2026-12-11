@@ -1,0 +1,866 @@
+/**
+ * OLLIN - Slash Command Catalog
+ * Copyright (C) 2026 Cruz Cortes LLC
+ * Author: Gonzalo Cruz Cortes
+ *
+ * User-facing reference for slash commands typed into the chat input. Grows
+ * as tools are added. /look has its own file (look.txt), /data has its own
+ * (data.txt), and so does driving OLLIN from outside the terminal
+ * (agent-commands.txt).
+ */
+
+================================================================================
+ GRAMMAR
+================================================================================
+
+  /name                bare command
+  /name=arg1,arg2      command with comma-separated arguments
+  /name=arg -flag      a flag: a switch that changes how the command behaves
+
+  * "/" initiates a command — it runs instantly, no AI involved.
+  * "=" passes arguments; "," separates them, each narrowing the previous
+    (/tp=mexico,durango: country, then state for more specific).
+  * The name is case-insensitive (/TP == /tp).
+  * Whitespace around arguments is ignored: /tp=mexico, durango is fine.
+  * A flag is a word that starts with "-" and a letter, standing on its
+    own: /tp=usa,indiana -highlight. It can be written anywhere after the
+    name, and a comma works as well as a space (/tp=usa,indiana,-highlight).
+    A dash inside a word is not a flag: /tp=guinea-bissau is one argument.
+    A flag may carry a value after its own "=": -mag=7.5. Commas separate
+    arguments, so a value never holds one; a place inside a value is
+    written with dots (-from=usa.arizona).
+    Flags are off unless written; an unknown one is reported, not ignored.
+  * Anything NOT starting with "/" is chat for the AI agent.
+  * As you type, command tokens are highlighted blue (#008CFF). A token
+    starts at a "/" on a word boundary (start of input, or after a space)
+    and ends at the next space, because a command never contains one:
+      "/tp=mexico,durango"          -> all of it colors
+      "/help me please"             -> only "/help" colors
+      "some text /command"          -> only "/command" colors
+      "first /help then /tp=mexico" -> both color
+      "/tp=usa,indiana -highlight"  -> the command and the flag color
+    Requiring a word boundary keeps prose clean — "and/or" and
+    "https://example.com" never highlight. Detection is purely syntactic
+    (it does not check the registry), so half-typed and unknown commands
+    still highlight while you write them.
+  * Highlighting is not dispatch: only a command at the START of the
+    message runs. An inline "/tp=mexico" inside a sentence is highlighted
+    as a reference, and the whole message goes to the AI agent as chat.
+
+Feedback (results and errors) appears on a transient status line just above
+the input box and fades after ~4 seconds. Multi-line output (/help,
+/help-tools) opens a modal panel instead: up/down scrolls, ESC closes.
+
+================================================================================
+ /help — QUICK REFERENCE
+================================================================================
+
+  Usage:      /help[=<tool>]
+  What it is: In-app quick reference: command grammar, key bindings, and
+              quick troubleshooting. /help=<name> shows one tool's detail
+              (usage, description, examples), e.g. /help=tp.
+
+  Forms:
+    /help                the general reference panel
+    /help=tp             detail for a single tool
+
+  Errors:
+    /help=nope           "unknown command: /nope"
+
+================================================================================
+ /help-tools — FULL TOOL CATALOG
+================================================================================
+
+  Usage:      /help-tools
+  What it is: The complete annotated list of every registered tool — name,
+              description, usage, and ready-to-type examples.
+
+  This catalog is GENERATED from the tool registry at runtime (built once,
+  then cached): a tool registered in tui.New() appears here automatically,
+  so the catalog can never drift from the code. This file documents the
+  deeper rules (matching, aliases); /help-tools is the always-current list.
+
+================================================================================
+ /focus — THE CLOSE VIEW
+================================================================================
+
+  Usage:      /focus=<city>,<state>,usa | <state>,usa | usa | here |
+              <lat>,<lon> | off
+              [-hide=<a>.<b>] [-show=<a>.<b>] [-track[=off]]
+              [-span=<km>] [-heading=<deg>] [-tilt=<deg>]
+
+  Leaves the globe for a close view of one place: its ground seen from
+  the air at an angle, drawn as contour lines, with state lines, peaks
+  and airports over it, a diamond lattice on the glass, and a tracker
+  that boxes what is bright (off until -track or the t key).
+
+    /focus=denver,colorado,usa     a city
+    /focus=colorado,usa            a state
+    /focus=here                    wherever the globe is looking
+    /focus -hide=labels.lattice    change the view that is open
+    /focus -hide=shading           lines only, no shaded land
+    /focus=off                     back to the globe (so does Esc)
+
+  The whole world: /focus=nepal, /focus=zurich,switzerland,
+  /focus=bayern,germany, /focus=-33.9,18.4. The United States is at full
+  detail, the rest at half. The keys, what is drawn, the data and how to
+  add a layer are in focus.txt.
+
+================================================================================
+ /tp — TELEPORT
+================================================================================
+
+  Usage:      /tp=<country>[,<state>] [-highlight | -ha]
+  What it is: Animates the globe from the current view to the target —
+              rotation takes the shortest spin path, zoom eases to fit the
+              target's bounding box. Any arrow/zoom key mid-flight cancels
+              the animation and hands control back to you.
+
+  Forms:
+    /tp=mexico              country by name
+    /tp=mexico,durango      state/province within a country
+    /tp=usa,indiana         aliases work (usa -> United States of America)
+    /tp=fra                 ISO-style codes work (ADM0_A3 for countries,
+    /tp=usa,US-CA           iso_3166_2 for states)
+    /tp=usa,indiana -highlight
+                            the same flight, and the place stands out
+    /tp=usa,indiana -ha     short for -highlight ("highlight area")
+
+  -highlight (short: -ha):
+    * The place's outline is drawn in white and every other line on the
+      globe (borders, grid, rim) is dulled. City lights are left alone.
+    * It is a pointer, not a setting: the first pan or zoom takes it away,
+      and so does another /tp or returning to the splash. It lasts through
+      the flight itself and for as long as the globe then rests.
+    * Off unless asked for. Meant for the AI agent as much as for you:
+      "show me Indiana" becomes tp with args ["usa", "indiana",
+      "-highlight"].
+
+  Matching rules (per part, case-insensitive):
+    1. exact feature name         ("mexico")
+    2. exact feature ID           ("fra", "MX-DUR")
+    3. name prefix fallback       ("durang" -> Durango)
+
+  Aliases (see countryAliases in internal/geocode/geocode.go):
+    usa, us, united states, america  -> United States of America
+    uk, britain, great britain       -> United Kingdom
+    uae                              -> United Arab Emirates
+    czech republic                   -> Czechia
+    drc                              -> Dem. Rep. Congo
+    ivory coast                      -> Côte d'Ivoire
+
+  Zoom behavior:
+    * Countries zoom to fit their bounding box (clamped to [1.0, 8.0]).
+    * States zoom to fit as well, but may go all the way in (clamped to
+      [2.6, 20.0]): a state is small, and the cap that suits a country
+      left it a corner of the screen. 2.6 keeps the states layer (MinZoom
+      2.5) visible on arrival.
+    * Near-hemispheric countries whose bbox crosses the antimeridian
+      (Russia, USA) clamp to the minimum — full-globe view.
+
+  Errors (status line, never fatal):
+    /tp                      "usage: /tp=<country>[,<state>]"
+    /tp=atlantis             "unknown place: atlantis"
+    /tp=mexico,narnia        "unknown place: mexico, narnia"
+    /tp=mexico -fill         "unknown flag: -fill   usage: ..."
+
+================================================================================
+ /destruction — MAKE-BELIEVE DISASTERS
+================================================================================
+
+  Usage:      /destruction=quake[,<where>] [-mag=<1-10>] [-stay]
+                                           [-after=<seconds>]
+              /destruction=nuke[,<where>] [-from=<site>] [-size=<size>]
+              /destruction=virus[,<where>] [-r0=<1.1-18>]
+                                           [-lethal=<percent>]
+                                           [-speed=normal|fast|sf90]
+              /destruction=readout,on|off
+              /destruction=reset
+              <where>: here | <country>[,<state>] | <lat>,<lon>
+  What it is: Disasters to watch, for fun. Nothing here models a real one.
+              The first argument is the KIND of disaster and the rest say
+              where; a new disaster is a new kind, never a new command.
+
+  Forms:
+    /destruction=quake                     where you are looking, M7
+    /destruction=quake,here -mag=6         the same, magnitude 6
+                                           ("current" works like "here")
+    /destruction=quake,mexico,oaxaca       a country or state, named as
+                                           for /tp; the globe flies there
+                                           first
+    /destruction=quake,17.0,-96.7 -mag=8   a latitude and longitude
+    /destruction=quake,17.0,-96.7 -mag=5 -stay
+                                           the same, but the view does
+                                           not move: frame a region once
+                                           and watch earthquakes land in
+                                           it
+    /destruction=quake,16.2,-95.1 -mag=4.6 -after=3
+                                           starts 3 seconds from now (0
+                                           to 3600, decimals allowed) and
+                                           stays as well. Give a list at
+                                           once, each with its own wait,
+                                           and it plays in order
+    /destruction=readout,off               hide the population figures
+                                           (WORLD POPULATION, IN THE
+                                           RUINS, LOST); use it when the
+                                           earthquakes stand for real
+                                           ones. The seismograph and a
+                                           wave's clock stay. It stays
+                                           hidden, through a reset too,
+                                           until /destruction=readout,on
+    /destruction=nuke,france               a missile from where you are
+                                           looking to France
+    /destruction=nuke,france -from=usa.arizona -size=huge
+                                           launched from Arizona, the
+                                           largest size
+    /destruction=nuke,48.9,2.3 -from=33.4:-112.1
+                                           positions at both ends
+    /destruction=nuke                      goes off where you are looking
+    /destruction=virus,china               a disease starts where most of
+                                           China's people live, and spreads
+                                           by land and on the flights
+    /destruction=virus,here -r0=6 -lethal=5
+                                           more catching, deadlier
+    /destruction=virus -speed=sf90         the one running, faster
+    /destruction=reset                     put the world back as it was
+
+  The virus runs for months of its own time (a day a second) in the
+  background, whatever is on screen. Everything about it is in
+  outbreak.txt.
+
+  Flags for nuke (any order):
+    -size=small|medium|big|huge    how far the ruin reaches: 30, 80, 200
+                                   or 500 km. Default medium. Also
+                                   accepted: tiny, normal, large, bigboy,
+                                   tsar, massive.
+    -from=<site>                   where it is launched. Default: where
+                                   you are looking. Commas separate
+                                   arguments, so inside a flag a place is
+                                   written with dots (usa.arizona, france)
+                                   and a position with a colon
+                                   (33.4:-112.1).
+
+  What a nuke does:
+    * With -from, the globe first flies to the launch site so you see it
+      leave. Without it, the missile leaves from where you are looking.
+    * The missile arcs above the Earth along the shortest way round,
+      dragging a trail that cools behind it, while a reticle blinks on
+      the target. The camera travels with it, pulling back in the middle
+      of a long flight and closing in on the target as it lands. Flights
+      last 2.4 seconds next door to 6 seconds for the far side of the
+      planet.
+    * On landing: the whole screen flashes white, then amber; the globe
+      is knocked sideways; a fireball swells white-hot, flickers, and
+      cools through amber and ember to ash over about three seconds; two
+      shockwaves run out past it.
+    * What is left is a scar like an earthquake's, but total: every light
+      inside it is out, borders are ash, cities are rubble and embers.
+    * Any arrow key or q/a takes the globe back from the camera at once.
+      The missile carries on.
+
+  What an earthquake does:
+    An earthquake is not an explosion and is not drawn like one: nothing
+    is thrown out and nothing glows. The ground moves, and that is what
+    you see.
+    * THE BREAK. It happens on the nearest fault, when one is within
+      reach (the break's own length, at least 60 km). The fault tears
+      open both ways from the epicentre in red heavy line (━ ┃ ╱ ╲) for
+      as far as an earthquake that size breaks — 8 km at M6, 40 km at
+      M7, 200 km at M8, 1,000 km at M9 (Wells & Coppersmith 1994) — and
+      stays on the map afterwards in darker red. A great earthquake
+      (M7.6 and up) breaks the plate boundary if one is in reach,
+      whatever small faults lie nearer. Far from any fault there is only
+      the epicentre. This works with /world=faults on or off; on, you see
+      which line it broke. The status line names it:
+        "M9.0 earthquake → 38.3, 142.4   on the OKHOTSK / PACIFIC
+         subduction zone   tsunami: crossing the ocean"
+    * THE WAVES. Two fronts cross the map from the epicentre. The first
+      is fast and faint: what it passes darkens to red for a moment. The
+      second is slower and does the shaking: everything drawn where it
+      is passing — borders, coasts, fault lines, lights, the grid — is
+      shoved a cell or two sideways and back, in bright red, most just
+      behind the front and dying away after it. Nothing is drawn where
+      the map is empty: the wave is seen only by what it moves. Both
+      stop where it would no longer be felt (45 km at M5, 350 km at M7,
+      2,800 km at M9). Below about M4.5 nothing is shoved; things only
+      redden.
+    * THE SHAKE. The whole globe is knocked about as well, harder and
+      longer the larger it is (not at all below about M5).
+    * THE MARK. The epicentre stays marked until reset, with its
+      magnitude: · below M4, ∘ to M5.5, ○ to M7, ◎ above — "◎ M7.5".
+      Many earthquakes leave many marks: a map of where they were. Where
+      labels would overlap only the first is written.
+    * THE TRACE. While the ground moves, and for a moment after, a
+      seismograph runs under the population readout:
+        SEISMOGRAPH M7.5   ▁▁▂▃▂▇█▆▅▃▃▂▂▁▁
+      a small first wave, the large second one, then dying away; a small
+      earthquake barely lifts it.
+    * The lights go out from the epicentre outward and STAY out: 8 km
+      across at M5, 80 km at M7, 800 km at M9. Inside that, borders turn
+      to ash and the places people lived are left as rubble — but no
+      embers: only a bomb burns. This shows by day as well; with
+      /world=dnc on you also see the city lights go dark.
+    * Somewhere other than "here", the globe first flies there and stops
+      far enough back to watch the waves; the ground starts moving a
+      moment after it arrives.
+    * They pile up: run it again and there are two. Only reset clears
+      them — panning, zooming and /tp leave them where they are.
+
+  Tsunamis (an earthquake at sea, or within 100 km of it):
+    * Which earthquakes raise one is the warning centres' published rule:
+        below M7.1     none        status: "no tsunami: too small ..."
+        M7.1 - 7.5     coasts within 300 km
+        M7.6 - 7.8     coasts within 1,000 km
+        M7.9 and up    the whole ocean, and round into the next
+      An earthquake inland raises none ("no tsunami: too far inland").
+    * The wave starts along the whole break in the sea floor (100 km long
+      at M7.5, 500 km at M9) and travels at sqrt(g x depth): about
+      700 km/h over deep ocean, far slower over shelves. Its way round
+      the land is worked out over a half-degree grid of real depths
+      (NOAA ETOPO 2022, embedded; nothing is fetched). Tested against
+      tide-gauge records: Alaska 1964 to Crescent City 4.1 h, Chile 1960
+      to Hilo 14.8 h and to Japan 22 h, Japan 2011 to Crescent City
+      9.8 h — all within 6%.
+    * TIME IS COMPRESSED: an hour of the wave passes each second. A
+      TSUNAMI row under the population readout shows the hours since the
+      earthquake (T+9.8 H) until the last coast is reached.
+    * On screen: the front is a line of ≈ crossing the open sea with
+      fainter crests (~) behind it, brighter the higher the wave: pale
+      for 3 m and more, theme blue for 1 m, dimmer below. It is drawn
+      only in empty sea, never over the map, the grid or a light.
+    * Height at a coast falls with distance (Abe's rule): for M9, some
+      18 m beside the break, 2 m at 2,000 km, 0.5 m across the ocean.
+      Coasts reached at 1 m or more lose lights, more the higher the
+      wave, and add to the people lost; below that nothing is harmed.
+    * What it cannot know: the direction the wave is beamed in, and
+      harbours that focus it (Crescent City and Hilo get several times
+      the average in reality). Straits and bays smaller than half a
+      degree are missing. The toll is rougher still than an
+      earthquake's.
+    * A nuke that lands in the sea raises a local wave only: steep,
+      followed for 300 km, gone before it crosses anything.
+    * /destruction=reset calms the sea too.
+
+  Errors (status line, never fatal):
+    /destruction                     "usage: ..."
+    /destruction=meteor              "unknown disaster: meteor (available: ...)"
+    /destruction=quake,atlantis      "unknown place: atlantis"
+    /destruction=quake -mag=11       "-mag wants a number from 1 to 10, ..."
+    /destruction=nuke,x -size=mega   "-size wants one of: small, medium, ..."
+    /destruction=nuke,x -from=mordor "unknown launch site: mordor ..."
+    /destruction=virus -r0=0.5       "-r0 wants a number from 1.1 to 18: ..."
+
+  The people affected (top-left, under the header, while any scar exists):
+      WORLD POPULATION   7,651,203,118     the world, less the lost
+      IN THE RUINS           6,410,552     living where anything was hit
+      LOST (ESTIMATED)       2,888,903     of those, the dead
+    * The numbers run while a scar spreads and hold once it has settled.
+      /destruction=reset takes the readout away and gives everyone back.
+    * It is a toy estimate. OLLIN has one population figure per country
+      and no map of where people live, so it places them by the night
+      lights: a place holds its country's population times its share of
+      the light in that country. People without light are missed and
+      bright industry counts as people.
+    * How many of the people in a ruin are lost depends on the disaster:
+      about 7 in 10 at the heart of a nuke; for an earthquake 3 in 1,000
+      at M5, 3 in 100 at M7, a third at M9. Fewer toward the edge.
+    * Nobody is lost twice: a second disaster on the same place only
+      takes from those the first one left.
+
+================================================================================
+ /data — A FILE OF DATA OVER THE GLOBE
+================================================================================
+
+  Usage:      /data=<full path> [-speed=normal|fast|sf90] [-once]
+              [-title=..] [-value=<field>] [-time=<field>] [-label=<field>]
+              /data=off
+  Changes:    what is drawn over the globe. Not the view.
+
+  Draws a file somebody has put on this machine: regions (countries,
+  states) filled by value or category, points, circles of a radius,
+  paths, grids. A file with times plays in a loop (-once stops at the
+  end) at -speed: normal, fast (the default) or sf90, the fastest. One
+  set shows at a time; a key at the top left says what its colours mean
+  and which time step is on screen.
+
+    /data=/Users/me/Downloads/storm.json
+    /data=~/polls.csv -title=Who leads, by state
+    /data=/tmp/ollin-data/quakes.geojson -value=mag -time=time -once
+    /data=off
+
+  Reads OLLIN's own JSON, GeoJSON and CSV. OLLIN downloads nothing, runs
+  nothing from the file, keeps no copy, and checks every number and
+  strips every piece of text before it reaches the screen. The format,
+  the limits and the process for an AI agent are in data.txt.
+
+  Errors (status line, never fatal; the set showing stays):
+    /data=storm.json       "storm.json" is not a full path: start from /
+    /data=/x/none.json     there is no file at /x/none.json
+    /data=/x/bad.json      points[12]: latitude 123 is out of range (-90
+                           to 90); are latitude and longitude swapped?
+
+================================================================================
+ /world — WORLD LAYERS
+================================================================================
+
+  Usage:      /world[=<layer>[,on|off] [-<variant>]]
+              /world=off
+  What it is: Switches the LAYERS of the world on and off. A layer is one
+              named thing shown on the Earth. There is one command for all
+              of them: a new layer (rivers, highways, pipelines) is a new
+              name after the "=", never a new command.
+
+  "world" vs "globe": the globe is the instrument (projection, rotation,
+  zoom, grid lines, rim); the world is the content shown on it. /world
+  changes content. View commands, when they come, belong to the globe.
+
+  Forms:
+    /world                 list every layer and whether it is on (changes
+                           nothing — the read side, for people and the AI)
+    /world=dnc             toggle the layer
+    /world=dnc,on          set it on   } absolute: the result is the same
+    /world=dnc,off         set it off  } however many times it runs
+    /world=daynight,on     the canonical name works anywhere an alias does
+    /world=faults,on       the fault lines (also: fault, flt)
+    /world=faults -main    only part of a layer: a VARIANT, asked for
+                           with a flag the layer names (see Layers)
+    /world=off             EVERY layer off, whatever is on (also: none,
+                           clear)
+
+  Variants. Some layers can be shown in part. No flag always means the
+  whole layer; one flag at a time.
+    * With a state, the flag is absolute like the state is:
+      /world=faults,on -main gives the same result however often it runs.
+    * Without a state, a flag for a layer that is on CHANGES what shows
+      and never switches it off; the same flag again toggles it off.
+    * Switching a layer on with no flag shows all of it: the last filter
+      is not kept.
+    * Bare /world lists each layer's flags, and which one is showing.
+
+  In the focus view (/focus) two layers are drawn on the ground itself:
+  faults (the lines over the hills, red and pale yellow as here, -main
+  and -others too) and dnc (the land dark at night, its towns lit). The
+  others still switch, and show once the globe is back. See focus.txt.
+
+  /world=off switches off every layer that is on and says which:
+    "Layers off: Day/night cycle, Fault lines"      or
+    "All layers already off"   (nothing changes; safe to repeat)
+  It goes through the registered layers, so layers added later are
+  covered. It does NOT undo /destruction: scars, epicentres and waves
+  stay until /destruction=reset. For the AI agent this is the way to get
+  a clean globe without knowing what is on.
+
+  The state is optional for people and expected from the AI agent / MCP
+  clients: they cannot see the screen, so a toggle would be a guess. Every
+  reply states the state the layer ended up in:
+    "Day/night cycle ON — sun overhead 22.1°S 47.3°W"
+    "Day/night cycle OFF"
+
+  Layers:
+
+    daynight   (aliases: dnc, day-night, night)
+      The day/night cycle, in real time.
+        * Day side:   exactly the normal globe. Nothing is drawn or
+                      recoloured where the sun is up.
+        * Night side: the globe's lines turn dark navy, and inhabited
+                      places show as warm yellow lights that flicker and
+                      occasionally sparkle to white.
+        * Between:    a soft band. Lines darken and lights come up as the
+                      sun sinks from the horizon to 6° below it (civil
+                      twilight — when street lights really switch on).
+      Where it is dark is COMPUTED, not assumed: from the system clock the
+      sun's overhead point is worked out (its latitude follows the season,
+      its longitude the hour), and every cell is lit or dark by the sun's
+      height above its own horizon. A December afternoon in Stockholm is
+      dark at 4 pm; a June midnight in Tromsø is daylight. Your time zone
+      is never used — only the instant.
+      Lights: "." faint, ":" medium, "*" bright. A border line stays a
+      line unless the place is properly lit, so coasts keep their shape.
+      Lights are NASA's Black Marble 2016 night-lights map, embedded in
+      the binary (res/data/sky/lights.bin and lights_detail.bin, built by
+      `make lights`). Nothing is fetched at runtime. Zoomed out you see
+      whole lit regions; zoomed in the finer grid (about 7 km a cell)
+      takes over and a metropolitan area shows its own shape.
+      Switching fades over about a second. While on, the view refreshes
+      every frame when darkness is on screen (the lights are moving) and
+      every 10 seconds when only daylight is (the sun still travels).
+      Up to about 600 lights twinkle at a time; on a crowded screen the
+      rest glow steadily. That keeps the picture as lively zoomed in as
+      zoomed out without flooding the terminal.
+
+    faults   (aliases: fault, flt, faultlines, plates)
+      Where the Earth's crust is broken.
+        * MAJOR, in red: the boundaries between the tectonic plates —
+          the Ring of Fire, the mid-ocean ridges, the Himalayan front.
+          Always shown. Labelled in capitals with the two plates they
+          part: "NAZCA / SOUTH AMERICA".
+        * OTHER, in pale yellow: active faults inside the plates, about
+          9,600 of them. Shown once you zoom in (they would be a smear
+          from far out; California alone has hundreds), and named when
+          closer still: "San Andreas", "North Anatolian".
+      Lines are drawn with the stroke that follows them (─ │ ╱ ╲), so a
+      fault never reads as a border, and they go over everything else,
+      lights included. Up to 14 labels at a time, the longest lines
+      first, only where there is empty room for one.
+      The layer is a map, not an animation: it costs nothing while you
+      are not steering. It is also what /destruction=quake breaks along;
+      that works whether or not the layer is showing.
+      Flags:
+        -main     plate boundaries only   (also: -major, -plates)
+        -others   the faults inside the plates only, still from close in
+                  only (also: -other, -minor)
+      An earthquake breaks the nearest fault of either kind whichever is
+      showing.
+      Sources, embedded (res/data/faults/faults.bin, built by `make faults`):
+      plate boundaries from Peter Bird's PB2002 model (2003,
+      doi:10.1029/2001GC000252); other faults from the GEM Global Active
+      Faults Database (Styron & Pagani 2020, doi:10.1177/8755293020944182,
+      licence CC BY-SA 4.0 — credit both wherever the data is credited).
+      Coverage of the faults inside plates is uneven: dense in
+      California, Japan, the Mediterranean; thin in Canada and parts of
+      Africa. A gap in the yellow is a gap in the data, not in the Earth.
+
+    elevation   (aliases: elev, relief, terrain, topo, height)
+      The height of the land. Every piece of dry ground gets a mark and
+      a colour for how high it stands; the sea is left as it is.
+        ,     lowland          under 200 m        slate
+        ;     upland           200 to 700 m       stone
+        ^     hills            700 to 1,500 m     sand
+        ^     mountains        1,500 to 3,000 m   ochre
+        ^ ▲   high mountains   3,000 to 4,500 m   pale
+        ^ ▲   the highest      over 4,500 m       white
+      Borders stay on top. With the day/night cycle on, the night
+      darkens the ground and city lights take the place of its marks.
+      No variants. A mark is the average height of its surroundings (a
+      quarter of a degree, about 28 km), not of a summit.
+      Source, embedded (res/data/relief/elevation.bin, 245 KB, built by
+      `make depth`): NOAA ETOPO 2022 (doi:10.25921/fd45-gt74).
+
+    airports    (aliases: airport, air, apt, aviation)
+      The airports airlines fly to: 4,009 of them, each with a mark and,
+      once the view is close enough to read it, its three-letter code.
+        ◉     a hub                 always shown               theme blue
+        ○     a regional airport    from a country-wide view   steel blue
+        ◦     a local airport       from a state-wide view     slate blue
+      From far out the hubs are thinned where they crowd (Europe, the
+      eastern United States), and where two airports fall on one cell
+      the bigger is drawn. Marks and codes stay whole over city lights
+      and fault lines. /look says how many of each are on screen.
+      Variants:  -hubs   the hubs only, however close (aliases: -hub,
+                         -large, -main, -major)
+      Source, embedded (res/data/aviation/airports.bin, 130 KB, built by
+      `make airports`): the OurAirports list (ourairports.com, public
+      domain). Kept: airports with scheduled airline flights and an
+      IATA code; left out: airstrips, heliports, closed fields. "Hub"
+      is the source's "large airport", not a count of passengers.
+
+    flights     (aliases: flight, planes, traffic)
+      Aircraft in the air, as arrows pointing the way they head; about
+      1,200 at once, all simulated. Tracked flights (see /flight) are
+      white with their names, amber when diverted, red in an emergency.
+      Variants:  -tracked   tracked flights only (aliases: -mine, -named)
+      Everything about them is in flights.txt.
+
+    virus       (aliases: outbreak, plague, infection, pandemic)
+      Where /destruction=virus has spread: · : * # from a few with it
+      to one in ten, dim where it has passed; the map's lines take its
+      colour. Switched on when an outbreak starts. Off hides it and
+      does not stop it. See outbreak.txt.
+
+  Errors (status line, never fatal):
+    /world=pipelines       "unknown layer: pipelines (available: daynight, faults, elevation, airports, flights, virus)"
+    /world=dnc,maybe       "unknown state: maybe (use on or off)"
+    /world=faults -deep    "unknown flag: -deep   Fault lines takes: -main, -others"
+    /world=faults -main -others
+                           "one flag at a time: -main, -others   (none shows everything)"
+    /world=dnc -main       "unknown flag: -main   Day/night cycle takes no flags"
+    /world=off,dnc         "off takes nothing else   usage: /world=off"
+
+================================================================================
+ /flight — THE AIR TRAFFIC, BY HAND
+================================================================================
+
+  Usage:  /flight[=<from>,<to> | =divert,<flight>,<airport> |
+                  =emergency,<flight> | =ledger[,<airport>|,reset] |
+                  =clear] [-speed=normal|fast|sf90]
+
+    /flight=jfk,lhr             launch a flight; the reply names it (OL101)
+    /flight=divert,OL101,kef    send it to another airport
+    /flight=emergency,OL101     send it to the nearest airport
+    /flight -speed=sf90         flight time: normal (a minute a second),
+                                fast (ten, the default), sf90 (an hour)
+    /flight=ledger              who went where: flights landed, people
+                                moved, busiest airports and routes,
+                                flows between countries (=ledger,jfk one
+                                airport; =ledger,reset start again)
+    /flight                     list the tracked flights
+    /flight=clear               forget them
+
+  Airports go by code (jfk, kjfk). Simulated: no real aircraft is shown
+  or affected. The full reference, the simulation's rules, and how a
+  fork can plug in a real flight API are in flights.txt.
+
+================================================================================
+ /look — WHAT IS SHOWING
+================================================================================
+
+  Usage:      /look
+  What it is: Says in words what OLLIN is showing. It changes nothing.
+  Who it is for: callers that cannot see the screen — an AI agent, a
+              script. Run it BEFORE acting (where is the view? what is
+              already on?) and AFTER (did it happen? has it settled?).
+              A person typing it gets the same report in a panel.
+
+  The report, one "name: value" per line:
+
+    view:     centre 36.20, -119.80   zoom 9.0 of 20   showing about 2,300 x 1,400 km
+    place:    California, United States
+    layers:   on: faults -main (plate boundaries only)   off: daynight
+    marked:   California is outlined in white (goes away when the view moves)
+    quakes:   3 on the map
+                M7.8 at 35.90, -120.40   on the NORTH AMERICA / PACIFIC transform fault   12 s ago
+                ...
+    waves:    tsunami from 38.30, 142.40 at T+4.2 h (crossing the ocean; an hour passes each second)
+    damage:   scars 3   people in the ruins 4,417,802   lost (estimated) 226,895 of 7,654,092,021
+    moving:   the camera is in flight; a disaster is playing (look again in a few seconds ...)
+    panel:    "OLLIN Help" is open over the globe
+    undo:     /world=off hides every layer   /destruction=reset clears earthquakes, damage and waves
+
+    * "view" is "the whole near side of the Earth" until you zoom in far
+      enough for the screen to crop it.
+    * "layers" always lists every layer, on or off, with the variant
+      showing.
+    * "quakes" counts every earthquake since the last reset and lists the
+      latest 8.
+    * "marked", "damage", "panel" and "undo" appear only when there is
+      something to say. "undo" names the commands that clear what is
+      showing.
+    * "moving" says whether the picture is still changing. While it is, a
+      second /look a few seconds later gives the settled view.
+    * On the title screen the first line is "screen: title screen ...".
+
+================================================================================
+ /say — THE TALK AREA
+================================================================================
+
+  Usage:      /say=<text>      write in the talk area
+              /say             clear it
+  What it is: The few lines above the input where whoever drives OLLIN from
+              outside (an AI agent, a script) talks to the person at the
+              screen. The text is white and is typed out a letter at a
+              time (90 a second). You can type /say yourself as well.
+
+  The area:
+    * Sits above the status line and never on it: the row just above the
+      input is OLLIN's own (command results, errors, "AI agent not
+      connected yet").
+    * As wide as the input box: half the terminal, at most 72 columns
+      (inputMaxWidth in internal/tui/app.go; feed.MaxWidth), at least 32.
+    * At most 10 lines (feed.MaxLines). It is a tail: the newest at the
+      bottom, older lines scroll away.
+    * Messages queue. One starts typing when the one before it is done,
+      so several given at once still read in order.
+    * Every command run from outside that changed something is listed:
+          ● Ran /destruction=quake,-21.93,-179.59 -mag=6.4      (green dot)
+          ● Failed /nonsense                                    (red dot)
+      Questions (/look, /agent, /help-tools) are not listed, and neither
+      are commands you type yourself.
+
+  The text:
+    * Everything after the "=" is the text, as written. Commas, dashes and
+      "-words" are NOT arguments or flags here.
+    * A command is one line; write a new line as the two characters \n.
+    * A little markdown, a line at a time:
+          # Heading             bold
+          - item                a bullet
+          > aside               gray
+          **bold**  `code`      inside any line (code is theme blue)
+          | A | B |             a table: the first row is labels, the
+          | 1 | 2 |             rest are figures. Drawn as a boxed readout
+      Anything else is written as it is.
+    * At most 2000 characters.
+
+  Examples:
+    /say=Looking up today's earthquakes.
+    /say=# Fiji, M6.4\nVery deep (575 km), so **barely felt**.
+    /say=| MAGNITUDE | DEPTH | WHERE |\n| 6.4 | 575 km | Fiji region |
+
+        ┌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┐
+        ╎ MAGNITUDE   DEPTH    WHERE        ╎
+        ╎ 6.4         575 km   Fiji region  ╎
+        └╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┘
+
+================================================================================
+ /chart — CHARTS IN THE TALK AREA
+================================================================================
+
+  Usage:      /chart=<kind> <data> [-flag[=value]]...
+  What it is: A chart drawn in the talk area above the input, animated.
+              It takes the WHOLE area: always 10 rows, as wide as the
+              input (at most 72 columns). Nothing shares the area with it
+              and nothing pushes it about.
+
+  The kinds, each for one job:
+
+    line     a trend over time; one to three series
+                 /chart=line 17820, 17835, 17790, 17912
+                 /chart=line Asia: 1 2 3; Europe: 2 3 5
+    area     the same for ONE series, filled beneath
+                 /chart=area 412, 415, 419, 424 -unit=ppm
+    candle   open/high/low/close through a period
+                 /chart=candle 101/105/99/103, 103/108/102/107
+    bars     amounts side by side: a count per hour, day or class.
+             Always measured from zero; values below zero hang beneath
+                 /chart=bars Mon:12, Tue:15, Wed:9
+                 /chart=bars 3 5 8 13
+    rank     named amounts compared, largest first; up to 8
+                 /chart=rank China:12.7, United States:5.9, India:3.4
+    share    one whole split into up to 6 parts
+                 /chart=share Coal:35, Gas:23, Hydro:15, Other:27
+
+  The data:
+    * Plain numbers: 17912.5, -3, 1e6. No thousands commas, no $ or %.
+    * Values are separated by commas or spaces.
+    * Named values (bars, rank, share) are "name:value", separated by
+      commas; a name may hold spaces.
+    * Series (line) are separated by ";", each "name: values". They must
+      be the same length: they share one x axis.
+    * Limits: 3 series, 2000 values a series, 60 bars, 8 ranked, 6 parts.
+      More values than columns are gathered: a line and bars by averaging
+      neighbours, candles by merging them as a longer period would be.
+
+  The flags. A flag starts at a space followed by "-" and a letter, and its
+  value runs to the next flag, so a value may hold spaces and commas:
+
+    -title=NASDAQ Composite, 4 Dec   the heading
+    -note=Source: USGS               a dim line under the heading
+    -unit=$                          written with the figures ($ € £ go
+                                     in front, % against, others after)
+    -from=09:30 -to=16:00            what the two ends of the x axis are
+                                     (any text: 2019 and 2025, Mon and
+                                     Fri). They go together.
+                                     TWO CLOCK TIMES MAKE THE ANIMATION A
+                                     CLOCK: while the chart draws, the
+                                     heading shows the time of day it has
+                                     reached and the value there
+    -anim=draw|grow|none             how it appears:
+                                       draw  left to right, as time
+                                             passing (line, area, candle,
+                                             bars, share)
+                                       grow  everything rises at once
+                                             (area, bars, rank, share)
+                                       none  whole at once
+                                     Unasked: line, area and candle are
+                                     drawn; bars, rank and share grow
+    -secs=4                          how long that takes, 0.5 to 30
+                                     (3 unless said)
+    -mark=max|min|first|last|<n>     bars: the one to point out. It is
+                                     drawn in white and its name and
+                                     value go in the heading
+    -keep                            rank: keep the order given
+
+  What is on it:
+    * The heading: the title, and on the right the latest value and how
+      it has changed since the first ("17,912 ▲ +0.52%"; green and ▲ for
+      a rise, red and ▼ for a fall).
+    * The top and bottom of the range, printed at the two ends of the y
+      axis. Bars always start at zero. A line, an area and candles show
+      only their own range, so a small move fills the height: read the
+      two figures.
+    * Several series get a legend. One series is the theme's blue;
+      several wear a fixed order of colours chosen to stay apart for
+      colour-blind eyes on a dark screen.
+
+  In the talk area:
+    * A chart waits its turn: text sent before it is typed out first.
+    * When its turn comes it replaces everything above the input, and it
+      is left up for 2.5 seconds after it finishes before anything else.
+    * It stays until something is SAID after it (/say) or the area is
+      cleared (bare /say). Commands run meanwhile do not disturb it.
+    * ollin play waits for a chart to be drawn and looked at before the
+      next line.
+
+  Errors come back in words that name the fix, and nothing is shown:
+    /chart=pie 1 2            "/chart: unknown kind "pie" (one of: line, ...)"
+    /chart=line 5             "/chart: a line needs at least 2 values in a series"
+    /chart=bars 1 2 -mark=9   "/chart: -mark is max, min, first, last, or a
+                               bar's number from 1 to 2"
+
+================================================================================
+ /agent — HOW AN AI AGENT SHOULD DRIVE OLLIN
+================================================================================
+
+  Usage:      /agent             the playbook, and every command's usage
+              /agent=<command>   one command: usage, examples and the
+                                 advice its tool gives about itself
+  What it is: Context for an AI agent. /help-tools says what the commands
+              are; /agent says how to use them well: always say what you
+              are doing and sum up what you did, play things in order,
+              look before changing, keep real and make-believe apart.
+              Typed in OLLIN it opens as a panel; from outside the text
+              comes back.
+
+  A tool adds its own advice by implementing core.Advisor (Advice()
+  []string); it then appears under /agent=<its name> with no other change.
+
+================================================================================
+ FROM OUTSIDE: ollin -listen AND ollin send
+================================================================================
+
+  Every command above can be given to a running OLLIN from another
+  terminal. This is how an AI agent (or a script) drives the globe.
+
+    ollin -listen                    start OLLIN with the door open
+    ollin send "/look"               from anywhere else: run it, print the answer
+    ollin send "/world=faults,on -main" "/tp=japan"
+                                    several, in order; one answer each
+    ollin play "/say=Going to Japan." "/tp=japan" "/say=This is Japan."
+                                    several, ONE AT A TIME: each waits
+                                    until the one before it has finished
+
+  ollin send gives its commands one after another without waiting, so
+  everything starts at once. ollin play waits between them until OLLIN is
+  idle: the message typed out and left a moment to be read, the flight
+  landed, the earthquake or strike over (a tsunami still crossing the sea
+  is not waited for). The order of the lines is the timeline. In a play,
+  "/wait=<seconds>" (0 to 120) holds the screen still that long; it is
+  ollin play's own and is not a command inside OLLIN. A play gives up
+  waiting on any one command after 90 seconds and moves on.
+
+  * What comes back is what the status line would say ("→ Japan",
+    "Fault lines ON — plate boundaries only", "unknown place: atlantis").
+    For commands that open a panel when typed (/look, /help, /help-tools,
+    bare /world) the panel's TEXT comes back instead and nothing opens
+    on screen.
+  * Commands that change something are seen on screen exactly as if
+    typed, status line included. Given from the title screen, they take
+    OLLIN to the globe first.
+  * Only /commands are taken. Anything else: "not a command: ...".
+  * Exit code: 0 when OLLIN answered (even "unknown place" — read the
+    text), 1 when no OLLIN is listening, 2 for bad usage.
+  * Quote each command, so the shell hands it over in one piece:
+    ollin send "/destruction=quake,mexico,oaxaca -mag=7"
+
+  The door is a Unix socket: a file, not a network port. It is made only
+  with -listen, in a folder only your user can open
+  ($XDG_RUNTIME_DIR/ollin-<uid>/ollin.sock, or the same under the temporary
+  folder; $OLLIN_SOCKET overrides both for the app and for send), and is
+  removed when OLLIN exits. Nothing can reach it from another computer or
+  another user, and nothing is sent anywhere. One OLLIN listens at a time;
+  a second -listen says so and does not start.
+
+  A sequence an agent might run:
+    ollin send "/look"                                   what is showing?
+    ollin send "/world=off" "/destruction=reset"         a clean globe
+    ollin send "/world=faults,on -main" "/tp=japan"
+    ollin send "/destruction=quake,38.3,142.4 -mag=7.1"
+    ollin send "/look"                                   did it happen?
+
+================================================================================
+ ERRORS COMMON TO ALL COMMANDS
+================================================================================
+
+  /nope=1        "unknown command: /nope"        (name not in the registry)
+  plain text     'not a command: commands start with "/" (try /help)'
+
+  Lost? /help lists the grammar and keys; /help-tools lists every tool.

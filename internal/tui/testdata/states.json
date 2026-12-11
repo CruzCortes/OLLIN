@@ -1,0 +1,13 @@
+{
+  "ollin": 1,
+  "title": "Example vote",
+  "note": "Made-up result, for trying /data",
+  "categories": {"Blue party": "blue", "Red party": "red"},
+  "regions": {
+    "US-CA": "Blue party", "US-OR": "Blue party", "US-WA": "Blue party",
+    "US-NV": "Blue party", "US-CO": "Blue party", "US-NM": "Blue party",
+    "US-TX": "Red party", "US-OK": "Red party", "US-KS": "Red party",
+    "US-UT": "Red party", "US-ID": "Red party", "US-MT": "Red party",
+    "US-WY": "Red party", "US-AZ": "Red party", "US-NE": "Red party"
+  }
+}

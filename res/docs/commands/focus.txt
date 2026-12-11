@@ -1,0 +1,266 @@
+/**
+ * OLLIN - The Focus View
+ * Copyright (C) 2026 Cruz Cortes LLC
+ * Author: Gonzalo Cruz Cortes
+ *
+ * /focus: leave the globe for a close view of one place, its ground seen
+ * from the air at an angle and drawn as lines. What the command does,
+ * the keys, what is drawn, where the data is from, how to add a layer,
+ * and what it does not draw.
+ */
+
+================================================================================
+ 1. THE COMMAND
+================================================================================
+
+  /focus=denver,colorado,usa     a city
+  /focus=colorado,usa            a state
+  /focus=usa                     a country
+  /focus=zurich,switzerland      a city in a country
+  /focus=bayern,germany          a state or province of one
+  /focus=here                    wherever the globe is looking
+  /focus=40.7,-74.0              a latitude and longitude
+  /focus=off                     back to the globe (so does Esc)
+
+  A place is written smallest part first, like an address. The country
+  may be left off for a state of the United States, Canada or Mexico,
+  and for any other whose name only one state in the world has. The
+  globe flies to the place, then gives way to the close view, whose
+  ground stands up over about a second.
+
+  FAST TRAVEL. With the close view already open, /focus=<place> goes
+  there without returning to the globe, in about two seconds, through
+  a portal. The camera turns to face the way the place lies while the
+  ground lies down flat. The picture goes dark and diamonds gather in
+  the middle of it, a big one among smaller; the small ones fall away
+  as the big one opens into an outline. That is the portal: it tips
+  over, from standing on the glass to lying on the floor, and draws in
+  to a tile. Then the camera is at the new place: round waves set off
+  from the tile one after another and run out past the edges of the
+  screen, each a thin line that rises and dips with the hills it
+  crosses, while the ground stands up. The camera is left facing the way
+  it travelled (n faces north again). A place less than a fifth of a
+  screen away is gone to without the turn.
+  `ollin play` waits for the journey to end before its next line.
+
+  Flags, with a place or on their own (on their own they change the view
+  that is open):
+
+    -hide=<a>.<b>     turn parts of the view off; names joined by dots
+    -show=<a>.<b>     turn them back on
+    -track            the tracker on; -track=off turns it off
+    -span=<km>        how much ground crosses the screen, 12 to 5200
+                      (a city opens at 90; 12 is the closest)
+    -heading=<deg>    which way the camera faces, clockwise from north
+    -tilt=<deg>       how far down it looks: 14 is low over the ground,
+                      80 nearly straight down
+
+  What can be shown and hidden:
+
+    terrain     the ground itself
+    borders     state lines, and state names from far enough up; not
+                drawn closer in than 200 km across, where they are
+                too rough to follow the shore
+    peaks       the highest points in view, with their heights
+    airports    airports with airline flights, with code and city
+    labels      every name and figure on the picture
+    lattice     the diamond grid on the glass
+    shading     the land's tinted surface (see SHADING below)
+    tracking    the tracker (off until asked for)
+    faults      the fault lines: the same switch as /world=faults
+
+  Everything is on to begin with except the tracker and the faults.
+
+  The ground is there for the whole world: the United States at full
+  detail (the lower 48 states, Alaska, Hawaii, Puerto Rico) and
+  everywhere else at half of it, the camera kept between 85 north and
+  85 south. Every country and its states or provinces are known by name
+  (/focus=nepal, /focus=british columbia,canada, /focus=hokkaido,japan);
+  state names are the ones the map data uses, so Bavaria is "bayern".
+  The cities it knows are the ones with an airline airport; for anywhere
+  else, give the state or a latitude and longitude.
+
+================================================================================
+ 2. THE KEYS
+================================================================================
+
+  With the picture selected (not the input):
+
+    arrows    fly forward, back, left, right
+    q  a      down (closer), up (further)
+    z  x      swing the ground to the left, to the right
+    n         face north
+    w  s      look down more, less (14 to 80 degrees; whatever the
+              tilt, the ground keeps its true proportions)
+    h         shading on and off
+    t         the tracker on and off
+    g         the lattice on and off
+    l         the names on and off
+    2         the same, by the Names toggle at the bottom right: it
+              reads ON when the view opens and follows the names
+              however they are switched (l, -hide=labels); back on the
+              globe, which has no names, it reads OFF
+    Esc       back to the globe, over the place the camera had reached
+
+  These keys are the close view's only. On the globe q and a zoom as
+  they always have, and the rest do nothing.
+
+  "/" and Tab reach the input as on the globe. /tp also returns to the
+  globe. /world=faults and /world=dnc draw on the ground (see WORLD
+  LAYERS below); other globe commands run unseen until the view is left.
+
+================================================================================
+ 3. WHAT IS DRAWN
+================================================================================
+
+  The ground is drawn as lines, in braille dots (eight to a character):
+
+    contours   a line wherever the ground crosses a round height: dim
+               blue-gray low down, white on the highest ground in view
+    mesh       a faint net of diamonds on the ground, for the floor and
+               the sense of distance
+    ridges     the top of a hill where it stands in front of something
+               further off
+    shore      where land meets water
+
+  Height is drawn taller than life, more so from further up, or a
+  mountain range seen from 400 km would be a ripple. What is behind a
+  hill is hidden by it. From far up the ground is smoothed to what the
+  screen can show.
+
+  The top-left corner says what the view is of: the place, how many km
+  it is across, which way the camera faces, the lowest and highest
+  ground in view, the layers that are on.
+
+  THE LATTICE is on the glass, not the ground: it does not move with the
+  camera. At rest it is still, and shows only off the land (sky, sea,
+  beyond the data). Strokes of it light up blue-white in a ring that
+  runs outwards when the view arrives and when the camera is moved,
+  turned or taken up or down; nothing else lights it.
+
+  THE TRACKER does to the picture what a camera tracker does to video.
+  It knows nothing about mountains: it boxes whatever is brightest on
+  the screen (dense contours, high ground), follows each box from frame
+  to frame under a six-figure number, threads a line through them, and
+  lists the oldest three at the side. The numbers are only tags. What is
+  written by a box is real: the height and position of the ground
+  behind its middle.
+
+  WORLD LAYERS. Two of /world's layers are drawn on the ground; there
+  is one switch for each, shared with the globe, so a layer on before
+  /focus is on in it, and stays on after.
+
+    /world=faults   The fault lines, laid over the hills like the state
+                    lines: plate boundaries in red, the faults inside
+                    the plates in pale yellow, as on the globe. -main
+                    and -others show one kind alone. The five longest
+                    in view are named (l hides the names).
+    /world=dnc      The day/night cycle, by the real sun. Where it is
+                    night the ground's lines dim and the land's surface
+                    turns navy; where there are lights, the lines are
+                    lit ember, amber or warm yellow, and a cell with no
+                    line gets dots of its own. The lights are the
+                    globe's, and go out with it (/destruction). The view
+                    is small beside the dusk, so most views are all day
+                    or all night: from 2,000 km across and more the
+                    dusk can be seen crossing the land. LAYERS in the
+                    corner says "night" while the cycle is on.
+
+  Borders, pins, names and data are drawn over the night undimmed. The
+  lights do not twinkle here. The other world layers (flights, virus)
+  are not drawn in this view yet; airports and the land's height it
+  has already.
+
+  SHADING (-hide=shading / -show=shading, or h): the land is given a
+  surface, a dark tint behind the lines. The sea stays black, so the
+  shore is plain to see. Higher ground is lighter, and a slope facing
+  the light (it comes from the left) is lighter than the one turned
+  away, which is what makes a mountain look like one. On by default.
+
+================================================================================
+ 4. THE DATA
+================================================================================
+
+  res/data/terrain/terrain.bin (24 MB, built into the program): the
+  height of the ground every arc-minute, about 1.8 km, in the United
+  States and every two, about 3.7 km, in the rest of the world, cut by
+  cmd/terrainbuild from NOAA's ETOPO 2022 relief model (public domain;
+  cite doi:10.25921/fd45-gt74). `make terrain` rebuilds it from the same
+  source file `make depth-fetch` downloads. The running program makes no
+  network calls. The ground is kept packed in pieces of about a thousand
+  km a side (half that in the United States), and a piece is unpacked
+  the first time the camera comes to it, so the world costs memory only
+  where it has been looked at.
+
+  DATA (/data): a data file draws over the ground exactly as it does
+  over the globe: regions, circles and grids tint the land, paths and
+  rims are drawn over the hills, markers and names stand on top, time
+  steps play. See data.txt. For example, with a file of links
+  between places in New York:
+    /focus=new york,new york,usa -span=45
+    /data=<full path>/newyork-links.json -once
+  (A path with no times draws itself step by step; -once leaves it
+  drawn instead of looping.)
+
+  FINE REGIONS: New York (40.4 to 41.0 north, 74.3 to 73.6 west) is cut
+  at three arc-seconds, about 90 m, from the USGS 3D Elevation Program's
+  one arc-second model (public domain): fine enough for Manhattan, the
+  rivers and the harbour islands to keep their shapes. Its source files
+  are not kept; `make terrain` carries the region over, and
+  `make terrain USGS=<folder>` cuts it afresh. Another city is one more
+  line in cmd/terrainbuild/fine.go, and its files.
+
+  What that means for what is seen:
+    * A cell is the average of about 1.8 km of ground (3.7 outside the
+      United States). A peak's figure is its cell's, lower than the
+      summit (Mount Elbert is 4,401 m; its cell is near 4,100. Everest
+      is 8,849 m; its cell is near 7,500). Peaks have heights and no
+      names.
+    * Close in on a city there are only a few dozen cells across the
+      screen: the ground is right, and soft.
+    * The source says how high the surface is, not what is water. Ground
+      below sea level (Death Valley, the Caspian shore, the Dutch
+      polders) reads as water, lakes above sea level read as flat land,
+      and Antarctica and Greenland are the top of their ice.
+    * State lines, peaks and airports are not found across the date
+      line, though the ground itself carries on over it.
+
+  State lines and airports are the ones the globe already has (Natural
+  Earth, OurAirports).
+
+================================================================================
+ 5. ADDING A LAYER
+================================================================================
+
+  A layer is a function that finds things in a rectangle of the world.
+  There are two kinds (internal/ui/iso/layers.go):
+
+    iso.Lines   lines on the ground, with or without names
+    iso.Pins    marked places: a stalk, a mark, a name
+
+  To add one, write the function over data the app holds and add the
+  layer in focusLayers (internal/tui/focus.go). It then answers to
+  -hide and -show by its Id, and is listed by /look. A new kind of drawing
+  (buildings as boxes) is a new type implementing iso.Layer.
+
+  Where the code is:
+    internal/world/terrain   the ground: tiles, heights, peaks
+    internal/ui/iso          the picture: camera, ground, layers,
+                             lattice, tracker
+    internal/tools/maptools  the /focus tool (focus.go)
+    internal/tui/focus.go    arriving, keys, layers, leaving, and
+                             the world layers (closeUp.world)
+    internal/ui/iso/night.go the night on the ground
+
+================================================================================
+ 6. WHAT IT DOES NOT DRAW
+================================================================================
+
+  The view draws the ground, the layers in section 3 and the world
+  layers. It has no buildings, county lines, military bases, roads,
+  rivers, pipelines, trees or landmarks, and the cities it knows are
+  the ones with an airline airport. Asking for a layer it does not have
+  answers "no layer called <name>" and lists the ones there are.
+
+  Fine ground (three arc-seconds) covers New York only; the rest of the
+  United States is at one arc-minute and the rest of the world at two.

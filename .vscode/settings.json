@@ -1,0 +1,7 @@
+{
+    // OLLIN draws the night side in deliberately dim colours. VS Code's
+    // terminal brightens any text colour with less than 4.5:1 contrast
+    // against the background, which turns the dark navy outline into the
+    // ordinary outline colour. 1 = show colours exactly as sent.
+    "terminal.integrated.minimumContrastRatio": 1
+}

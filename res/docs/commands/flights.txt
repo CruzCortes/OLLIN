@@ -1,0 +1,272 @@
+/**
+ * OLLIN - Flights
+ * Copyright (C) 2026 Cruz Cortes LLC
+ * Author: Gonzalo Cruz Cortes
+ *
+ * The air traffic: what /world=flights shows, what /flight does, how the
+ * simulated traffic is made, and how a fork can put real traffic in its
+ * place. For the airports themselves see /world=airports in
+ * commands.txt.
+ */
+
+================================================================================
+ 1. WHAT YOU SEE
+================================================================================
+
+  /world=flights            every aircraft in the air, as an arrow
+                            pointing the way it is heading on screen
+  /world=flights -tracked   tracked flights only (aliases: -mine, -named)
+
+      → ↗ ↑ ↖ ← ↙ ↓ ↘   the world's traffic            steel
+      the same, named    a tracked flight              white
+      the same, named    a diverted flight             amber
+      the same, named    a flight in an emergency      red
+      ·                  what a tracked flight has left to fly
+
+  A TRACKED flight is one somebody launched, diverted or declared an
+  emergency on. It is drawn over everything else of the layer, with its
+  name beside it and the rest of its way dotted ahead. From far out the
+  world's traffic is thinned to every other flight; tracked flights never
+  are.
+
+  About 1,200 flights are in the air at once. The real figure is some
+  ten times that; on a globe of a few thousand character cells this is
+  already a busy sky.
+
+  EVERYTHING HERE IS SIMULATED. No real aircraft is shown, and nothing
+  done here reaches one.
+
+================================================================================
+ 2. THE /flight COMMAND
+================================================================================
+
+  /flight                       list the tracked flights in a panel
+  /flight=jfk,lhr               launch a flight from JFK to Heathrow,
+                                leaving now
+  /flight=divert,OL101,kef      send a flight to another airport
+  /flight=emergency,OL101       send it to the nearest airport an
+                                airliner can use (a hub or a regional)
+  /flight=clear                 forget every tracked flight; flights
+                                taken from the traffic go back to their
+                                own courses
+  /flight -speed=sf90           how fast flight time runs; also with a
+                                launch: /flight=jfk,lhr -speed=normal
+  /flight=ledger                who went where (section 4)
+  /flight=ledger,atl            one airport's comings and goings
+  /flight=ledger,reset          empty the record and start again
+
+  Airports are named by code: three letters (jfk) or four (kjfk), in any
+  case. /world=airports shows the codes once zoomed in.
+
+  A launch replies with the flight's name:
+
+      OL101 leaves JFK (New York) for LHR (London): 5,540 km,
+      6 h 56 min in the air (42 s to watch)
+
+  Launched flights are OL101, OL102, ... The world's traffic has names
+  too (three letters and four digits, QKD2417; never two of one name in
+  the air): any of them can be diverted or put in an emergency by name,
+  and becomes tracked when it is.
+
+  Launching, diverting or an emergency switches the layer on if it was
+  off, showing tracked flights only (one flight asked for should not
+  arrive with a thousand others). /world=flights shows the whole sky.
+
+  SPEEDS (the same three names /data plays at):
+      normal   a minute a second
+      fast     ten minutes a second (the default)
+      sf90     an hour a second
+  Changing the speed never jumps the time. Every reply that names a
+  length of flight says how long it takes to watch at the current speed.
+
+  A flight flies the shortest way (a great circle) at 850 km/h, with 25
+  minutes added to a whole flight for leaving and arriving. It carries
+  150, 190 or 300 seats by the length of its route, seven to nine in ten
+  of them taken.
+
+  A tracked flight that has landed stays listed for six hours of flight
+  time, then is forgotten.
+
+  Errors (status line, never fatal):
+    /flight=jfk                "a flight needs two airports   usage: ..."
+    /flight=xxx,lhr            "unknown airport: xxx (use its code: ...)"
+    /flight=jfk,kjfk           "a flight needs two different airports"
+    /flight=divert,ZZ1,kef     "no flight is called ZZ1 (/flight lists ...)"
+    /flight=emergency,OL101    "OL101 has landed at LHR"   (once it has)
+    /flight -speed=warp        "unknown speed: warp (there are: normal, fast, sf90)"
+
+================================================================================
+ 3. WHAT /look SAYS
+================================================================================
+
+  flights:  1,157 in the air (simulated), 84 on screen   2 tracked   time runs ten minutes a second
+              ledger: 12,402 flights landed, 2,113,555 people moved in 1 d 4 h of flight time (/flight=ledger for who went where)
+              OL101  JFK to LHR   43% of the way at 51.20, -30.10   lands in 3 h 58 min (24 s to watch)   212 aboard
+              QKD2417  EMERGENCY  ORD to KEF (was going to FRA)   12% of the way at ...
+              OL102  landed at SNN 20 min ago   JFK to SNN (was going to LHR)   140 aboard
+
+  The line is there when the layer is on or any flight is tracked. With
+  -tracked it reads "tracked flights only: 2, 1 of them on screen"; with
+  the layer off, "layer off (/world=flights shows them)   2 tracked".
+
+================================================================================
+ 4. THE MOVEMENT LEDGER: WHO WENT WHERE
+================================================================================
+
+  Every flight that lands is written down once: where it came from,
+  where it came down, how many were aboard. /flight=ledger shows it:
+
+      Landed      12,402 flights
+      Moved       2,113,555 people
+      Diverted    1 landed somewhere they were not going
+      Carriers    none: nothing that spreads is being simulated
+
+      BUSIEST AIRPORTS       people in / out, flights in     (10)
+      BUSIEST ROUTES         one way                          (8)
+      BETWEEN COUNTRIES      one way; not flights inside one  (8)
+      LATEST LANDINGS                                         (8)
+
+  /flight=ledger,<airport> gives one airport: people in and out, and
+  where those who landed came from.
+
+  The ledger keeps sums, not every flight, so it stays small however
+  long OLLIN runs. It starts when OLLIN does, counts whether or not the
+  flights layer is on, and is written up whenever anything looks (a
+  frame with the layer on, /look, /flight). A flight is counted where it
+  actually landed: a diverted flight adds to the airport it was sent to.
+
+  Left alone for more than 30 days of flight time (72 minutes at the
+  default speed, 12 minutes at sf90) only the last 30 days are written
+  up, and the panel says how much was left out.
+
+  CARRIERS is for whatever is simulated to spread with people (a virus,
+  later). It sets one hook, Ledger.Carriers, saying how many aboard a
+  landing flight carried it; the ledger then counts them into every
+  airport. Until something sets it, the count is none.
+
+  A number from the ledger can be drawn with /chart, for example
+      /chart=rank ATL:41200, ORD:39800, DFW:37100 -title=Busiest airports
+
+================================================================================
+ 5. HOW THE SIMULATED TRAFFIC IS MADE
+================================================================================
+
+  Nothing is downloaded. Two rules make it up
+  (internal/world/aviation: network.go, simulated.go).
+
+  THE ROUTES   Two airports that both draw a lot of traffic, and are not
+               too far apart, get a lot of flights between them (the
+               "gravity model": pull = weight x weight / distance). An
+               airport's weight is made of, most telling first:
+                 - whether it is one of the world's main gateways: about
+                   eighty named by hand (gateways.go: Atlanta, Heathrow,
+                   Dubai, Haneda, ...), each drawing five times what
+                   another hub would. Names only; no passenger figures
+                   are kept or claimed.
+                 - its size (hub, regional, local).
+                 - whether it shares its city: airports within 80 km of
+                   each other split the traffic, a gateway keeping its
+                   own.
+                 - a little, the people living within about 65 km of it
+                   (OLLIN's own census). Only a little: by people alone
+                   Dhaka would be the busiest airport on Earth.
+               Every airport is joined to the hubs that pull on it most:
+               a local airport to 1, a regional to 3, a hub to 9 and to
+               its 3 strongest hubs more than 4,000 km away, a gateway
+               to 16 and 8, so there are ocean crossings. About 20,000
+               routes.
+
+  THE FLIGHTS  Every route has a rhythm: a flight each way every so
+               often (about one a day on a typical route, more on the
+               strongest), from a starting offset of its own. Nothing is
+               stored or advanced: asked what is in the air at an
+               instant, the source works it out from the rhythms. So the same instant always gives the same
+               flights, and time can run at any speed.
+
+  The result is believable, not real. Atlanta to Orlando is busy;
+  no timetable was consulted.
+
+  The routes take about a second to work out. That is done once, in the
+  background, when OLLIN starts.
+
+================================================================================
+ 6. FOR A FORK: REAL TRAFFIC FROM A FLIGHT API
+================================================================================
+
+  OLLIN itself never calls anything while it runs, and ships only the
+  simulated source. The code is built so that a fork can add a real one
+  without changing any existing file.
+
+  Everything that shows or counts flights asks one small interface
+  (internal/world/aviation/source.go):
+
+      type Source interface {
+          Name() string
+          Airborne(at time.Time) []Flight
+      }
+
+  To add a source:
+
+    1. Add ONE file to internal/world/aviation (say, livesource.go) with
+       a type that implements Source: call the API, turn each aircraft
+       into a Flight (ID, From, To, Lat, Lon, Heading, and whatever else
+       is known; the rest may be left zero).
+
+    2. Read the API key in its constructor from the environment:
+
+           key := os.Getenv("MY_FLIGHT_API_KEY")
+
+       NEVER write a key, or a "put your key here" placeholder, into a
+       file. A missing key is an error from the constructor; OLLIN then
+       says so on the status line when the globe is first reached, and
+       uses the simulated source.
+
+    3. Register it, in the same file:
+
+           func init() { RegisterSource("live", newLive) }
+
+    4. Run OLLIN with the source picked by name:
+
+           OLLIN_FLIGHT_SOURCE=live MY_FLIGHT_API_KEY=... ollin
+
+  Also implement  RealTime() bool  returning true: the flight clock then
+  keeps to the wall clock and -speed is refused. Airborne is called for
+  every frame while the layer is on (five times a second): keep the last
+  answer and ask the API again only every so often. (The list a source
+  returns is only read by OLLIN, never changed, so it is safe to keep.)
+
+  The ledger works with any source too. A source that can also answer
+  "what landed between these two moments?" (the optional Arrivals
+  interface, source.go) keeps it exact; without it, a flight is counted
+  as landed when the source stops listing it, which only sees what
+  happens while somebody is looking.
+
+  /flight=divert and /flight=emergency work with any source. Traffic
+  (traffic.go) takes the flight over from where the source last put it,
+  flies it itself, and hides the source's copy. With a real source that
+  is still make-believe: the real aircraft carries on, unseen.
+
+================================================================================
+ 7. WHERE IT LIVES
+================================================================================
+
+  internal/world/aviation/     the domain
+    airport.go, codec.go         the airports and their file
+    layer.go                     /world=airports
+    sphere.go                    great circles and headings
+    flight.go                    what a flight is; a simulated leg
+    clock.go                     flight time and its three speeds
+    source.go                    the Source interface and its registry
+    network.go                   the routes, by the gravity rule
+    simulated.go                 the source OLLIN ships
+    traffic.go                   everything in the air; launch, divert,
+                                 emergency, clear; keeps the ledger
+    ledger.go                    who went where
+    flightlayer.go               /world=flights
+  internal/tools/airtools/     the /flight tool (reads; asks the app for
+                               changes as an effects.FlightEffect);
+                               ledger.go puts the ledger into words
+  internal/ui/scene/flights.go the painter's side: flights are traced
+                               into every frame, not the picture at rest
+  internal/tui/flights.go      opens the source at start-up, applies
+                               FlightEffect, words for /look

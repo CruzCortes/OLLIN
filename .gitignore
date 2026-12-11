@@ -68,6 +68,9 @@ xcuserdata/
 # Go
 # ---------------------------------------------------------------------------
 /ollin
+/bin/
+# Raw data downloads (large). The built files in res/data are tracked.
+res/data/source/
 *.exe
 *.test
 *.out
@@ -168,7 +171,10 @@ bench/results/
 # ---------------------------------------------------------------------------
 # Editors and local tooling
 # ---------------------------------------------------------------------------
-.vscode/
+# Only the shared settings file is tracked: it holds the one terminal
+# setting OLLIN needs to show its dark colours in VS Code.
+.vscode/*
+!.vscode/settings.json
 .idea/
 *.swp
 *.swo

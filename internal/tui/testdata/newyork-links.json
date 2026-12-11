@@ -1,0 +1,21 @@
+{
+  "ollin": 1,
+  "title": "Example network",
+  "note": "Made-up links and reach; play with -once",
+  "categories": {"Hub": "cyan", "Link": "yellow", "Reach": "red"},
+  "points": [
+    {"lat": 40.6413, "lon": -73.7781, "label": "JFK", "marker": "diamond", "category": "Hub"},
+    {"lat": 40.7769, "lon": -73.8740, "label": "LGA", "marker": "diamond", "category": "Hub"},
+    {"lat": 40.6895, "lon": -74.1745, "label": "EWR", "marker": "diamond", "category": "Hub"},
+    {"lat": 40.7580, "lon": -73.9855, "label": "Midtown", "marker": "square", "category": "Hub"}
+  ],
+  "paths": [
+    {"category": "Link", "points": [{"lat": 40.7580, "lon": -73.9855}, {"lat": 40.6413, "lon": -73.7781}]},
+    {"category": "Link", "points": [{"lat": 40.7580, "lon": -73.9855}, {"lat": 40.7769, "lon": -73.8740}]},
+    {"category": "Link", "points": [{"lat": 40.7580, "lon": -73.9855}, {"lat": 40.6895, "lon": -74.1745}]},
+    {"category": "Link", "points": [{"lat": 40.6413, "lon": -73.7781}, {"lat": 40.7769, "lon": -73.8740}]}
+  ],
+  "circles": [
+    {"lat": 40.7061, "lon": -74.0087, "radius_km": 3, "label": "3 km", "category": "Reach"}
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "ollin": 1,
+  "title": "Example storm",
+  "note": "Made-up track, for trying /data",
+  "unit": "kt",
+  "colors": "heat",
+  "min": 30,
+  "max": 150,
+  "paths": [
+    {
+      "label": "Storm",
+      "color": "white",
+      "points": [
+        {"lat": 14.0, "lon": -60.0, "t": "2026-09-01T00:00Z"},
+        {"lat": 15.2, "lon": -64.5, "t": "2026-09-01T12:00Z"},
+        {"lat": 16.8, "lon": -69.0, "t": "2026-09-02T00:00Z"},
+        {"lat": 18.9, "lon": -74.0, "t": "2026-09-02T12:00Z"},
+        {"lat": 21.5, "lon": -79.0, "t": "2026-09-03T00:00Z"},
+        {"lat": 24.0, "lon": -83.5, "t": "2026-09-03T12:00Z"},
+        {"lat": 26.8, "lon": -87.0, "t": "2026-09-04T00:00Z"},
+        {"lat": 29.6, "lon": -89.4, "t": "2026-09-04T12:00Z"}
+      ]
+    }
+  ],
+  "circles": [
+    {"lat": 14.0, "lon": -60.0, "radius_km": 150, "value": 35, "t": "2026-09-01T00:00Z"},
+    {"lat": 15.2, "lon": -64.5, "radius_km": 180, "value": 50, "t": "2026-09-01T12:00Z"},
+    {"lat": 16.8, "lon": -69.0, "radius_km": 220, "value": 75, "t": "2026-09-02T00:00Z"},
+    {"lat": 18.9, "lon": -74.0, "radius_km": 260, "value": 100, "t": "2026-09-02T12:00Z"},
+    {"lat": 21.5, "lon": -79.0, "radius_km": 300, "value": 125, "t": "2026-09-03T00:00Z"},
+    {"lat": 24.0, "lon": -83.5, "radius_km": 330, "value": 140, "t": "2026-09-03T12:00Z"},
+    {"lat": 26.8, "lon": -87.0, "radius_km": 340, "value": 130, "t": "2026-09-04T00:00Z"},
+    {"lat": 29.6, "lon": -89.4, "radius_km": 300, "value": 110, "t": "2026-09-04T12:00Z"}
+  ],
+  "points": [
+    {"lat": 29.95, "lon": -90.07, "label": "New Orleans", "marker": "square", "color": "cyan"},
+    {"lat": 25.76, "lon": -80.19, "label": "Miami", "marker": "square", "color": "cyan"}
+  ]
+}

@@ -1,0 +1,165 @@
+/**
+ * OLLIN - The /look Command
+ * Copyright (C) 2026 Cruz Cortes LLC
+ * Author: Gonzalo Cruz Cortes
+ *
+ * /look says in words what OLLIN is showing. It is how something that
+ * cannot see the screen — an AI agent, a script — finds out where the view
+ * is and what is on it, before it acts and after. For running it from
+ * another terminal see agent-commands.txt; for every other command see
+ * commands.txt.
+ */
+
+================================================================================
+ 1. THE COMMAND
+================================================================================
+
+  Usage:      /look
+  Arguments:  none. Flags: none.
+  Changes:    nothing. It only reports.
+
+  Typed in OLLIN         the report opens in a panel (up/down scrolls, ESC
+                         closes); the status line shows a one-line summary.
+  From outside           ollin send "/look"   prints the report; nothing
+                         appears on OLLIN's screen.
+
+================================================================================
+ 2. THE REPORT
+================================================================================
+
+One "name: value" per line. A line is left out when it has nothing to say,
+except view, layers, quakes, waves and moving, which are always there.
+
+  view:     centre 36.20, -119.80   zoom 9.0 of 20   showing about 2,300 x 1,400 km
+  place:    California, United States
+  layers:   on: faults -main (plate boundaries only)   off: daynight
+  data:     "Example storm" (2 points, 8 circles, 1 path, 8 time steps)   step 3 of 8 (2026-09-02 00:00)   loops, fast
+  airports: 12 hubs, 31 regional airports on screen (smaller ones and three-letter codes appear as you zoom in)
+  flights:  1,157 in the air (simulated), 84 on screen   1 tracked   time runs ten minutes a second
+              OL101  JFK to LHR   43% of the way at 51.20, -30.10   lands in 3 h 58 min (24 s to watch)   212 aboard
+  marked:   California is outlined in white (goes away when the view moves)
+  quakes:   3 on the map
+              M7.8 at 35.90, -120.40   on the NORTH AMERICA / PACIFIC transform fault   12 s ago
+              M5.1 at 36.10, -120.10   on the San Andreas strike-slip fault   8 s ago
+              M4.0 at 40.00, -100.00   2 s ago
+  waves:    tsunami from 38.30, 142.40 at T+4.2 h (crossing the ocean; an hour passes each second)
+  damage:   scars 3   people in the ruins 4,417,802   lost (estimated) 226,895 of 7,654,092,021
+  moving:   the camera is in flight; a disaster is playing (look again in a few seconds for the settled view)
+  panel:    "OLLIN Help" is open over the globe
+  undo:     /world=off hides every layer   /data=off takes the data away   /destruction=reset clears earthquakes, damage and waves
+
+  screen    Only on the title screen: "title screen, the globe turning by
+            itself ...". A command from outside that changes anything
+            goes to the globe first.
+
+  view      centre   latitude, longitude of the middle of the screen
+                     (north and east positive). This is what "here" means
+                     to /destruction.
+            zoom     1.0 (the whole globe) to 20.
+            showing  the ground the screen spans, in km, once zoomed in
+                     far enough for the screen to crop the Earth; before
+                     that, "the whole near side of the Earth".
+
+  place     OLLIN's own name for where it is looking: a country, a state
+            and country when zoomed in, or an ocean.
+
+  layers    Every layer, on or off. A layer showing only part of itself
+            has its flag and what that means: "faults -main (plate
+            boundaries only)". Switch with /world (commands.txt).
+
+  data      The set /data is showing: its title, what it holds, and, when
+            it has time steps, which is on screen and how it plays.
+            Absent when none is showing. Take it away with /data=off.
+
+  airports  With /world=airports on: how many airports are on screen, by
+            size, or "none on screen".
+
+  flights   With /world=flights on, or any flight tracked: how many are
+            in the air and on screen and how fast flight time runs, then
+            the movement ledger in one line (flights landed, people
+            moved), and a line for each tracked flight (one launched or
+            changed with /flight): its route, progress, position, time
+            left, people aboard. See flights.txt.
+
+  marked    The place /tp -highlight is pointing out. It goes away when
+            the view next moves.
+
+  quakes    "none", or how many earthquakes are on the map since the last
+            /destruction=reset, then the latest 8, oldest first. Each:
+            magnitude, latitude, longitude, the fault it broke (when one
+            was near), and how long ago — or "starts in N s" for one
+            waiting for the camera to arrive.
+
+  waves     "none", or each tsunami still crossing the sea: where it
+            began, hours since ("T+4.2 h"; an hour of the wave passes
+            each second) or "about to leave", and how far it goes.
+
+  focus     When /focus is open: the place it was sent to and where
+            the camera is now, how many km the view is across, which
+            way it faces, the lowest and highest ground in view, the
+            layers that are on, what is off, and that the globe is not
+            on screen. "on the way to ..." while the globe is still
+            flying there. See focus.txt.
+
+  outbreak  When /destruction=virus has started one: the day, whether
+            it is running and how fast, how many have it, have had it
+            and are dead, in how many countries; then the disease, the
+            countries with the most cases, the order it reached
+            countries ("by air" when on a flight), and what is on
+            screen. Make-believe. See outbreak.txt.
+
+  damage    When anything has been destroyed: how many scars, how many
+            people live where something was hit, and the estimate of
+            those lost out of the world's population. Make-believe
+            figures (see /destruction in commands.txt). Ends with
+            "(readout hidden ...)" when /destruction=readout,off has
+            taken them off the screen.
+
+  moving    "nothing; the view is at rest", or what is still changing: a
+            flight, a disaster playing. While something is, the view and
+            the figures above are a moment in passing: look again in a
+            few seconds.
+
+  panel     The panel open over the globe, if a person opened one.
+
+  undo      The commands that clear what is showing. Absent on a clean
+            globe.
+
+================================================================================
+ 3. HOW AN AGENT SHOULD USE IT
+================================================================================
+
+  * FIRST. Before doing anything, to learn where the view is and what is
+    already on. Do not assume a clean globe: a person may have been using
+    it.
+  * AFTER. To confirm a command did what was meant, and — when "moving"
+    says something is — again a few seconds later for the settled state.
+  * TO CLEAN UP. The "undo" line names what to run; with both
+    /world=off and /destruction=reset the globe is as it started.
+  * "here". /destruction=quake with no place strikes the "view centre"
+    this report gives. To be exact, pass the latitude and longitude.
+
+================================================================================
+ 4. HOW IT WORKS
+================================================================================
+
+  internal/tools/systemtools/look.go   the tool. Reads three things and
+                                       owns none: the layer set, ruin
+                                       (what /destruction has done), and
+                                       a Sight.
+  Sight / Eyes                         what only the app knows — centre,
+                                       zoom, flight, panel, the readout's
+                                       figures. The app writes the latest
+                                       Sight into Eyes before it runs ANY
+                                       tool (tui: m.eyes.Set(m.sight(now)));
+                                       tools otherwise never see the view.
+  Result                               Text = a one-line summary (status
+                                       line); a ShowTextEffect carries
+                                       the report (panel). A caller from
+                                       outside is sent the report in
+                                       place of the summary and no panel
+                                       is opened (tui.handleRemote).
+
+  To report something new: add the fact to Sight (if only the app knows
+  it) or read it from the layer set / ruin, add a line in Look.Execute,
+  and describe the line here.

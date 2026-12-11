@@ -1,0 +1,209 @@
+/**
+ * OLLIN - The Outbreak
+ * Copyright (C) 2026 Cruz Cortes LLC
+ * Author: Gonzalo Cruz Cortes
+ *
+ * /destruction=virus: a make-believe disease that spreads through the
+ * world's people, by land and on the flights. What the command does,
+ * what is drawn, how the spread is worked out, and what it does not
+ * know.
+ */
+
+================================================================================
+ 1. THE COMMAND
+================================================================================
+
+  /destruction=virus                  start one where the view is centred
+  /destruction=virus,china            in the most peopled part of a
+                                      country (or country,state)
+  /destruction=virus,40.7,-74.0       at a latitude and longitude: there
+                                      if anybody lives there, else the
+                                      nearest people within about 300 km
+  /destruction=virus -speed=sf90      only change the speed of the one
+                                      running
+  /destruction=reset                  end it; everybody is as they were
+
+  Flags (any order):
+    -r0=<1.1 to 18>      how many people each case infects where nobody
+                         has had it. Usually 3. Measles is about 15.
+    -lethal=<0 to 90>    percent of those who catch it that die of it.
+                         Usually 1.
+    -speed=<name>        how fast its time runs:
+                           normal   six hours a second
+                           fast     a day a second (usual)
+                           sf90     four days a second
+
+  The reply says where it began:
+
+      Virus → China   each case infects 3 others, 1% die of it
+      time runs a day a second   first cases among 10,946,493 people
+      at 31.5, 120.5
+
+  (the disease and speed actually in force, which for a place added to
+  an outbreak already running are that outbreak's)
+
+  It starts with ten people. A second virus while one is running starts
+  the SAME disease in another place (-r0 and -lethal are left as they
+  were). One outbreak at a time.
+
+  With the usual disease and flights, one that starts in a big city is
+  in a hundred countries in about a hundred days and has been through
+  nine in ten of the world's people in under a year: five or six minutes
+  to watch at the usual speed, a minute and a half at sf90.
+
+  EVERYTHING HERE IS MAKE-BELIEVE. It is not a model of any real disease
+  and nothing it shows is a forecast.
+
+  Errors (status line, never fatal):
+    /destruction=virus,atlantis        "unknown place: atlantis"
+    /destruction=virus,-40,-140        "(no outbreak: nobody lives near there)"
+    /destruction=virus -r0=0.5         "-r0 wants a number from 1.1 to 18: ..."
+    /destruction=virus -lethal=95      "-lethal wants a percent from 0 to 90: ..."
+    /destruction=virus -speed=warp     "unknown speed: warp (there are: ...)"
+    /destruction=virus -speed=fast     "(no outbreak is running: ...)"  (when none is)
+
+  A start that is refused leaves the clock's speed as it was.
+
+================================================================================
+ 2. WHAT YOU SEE
+================================================================================
+
+  Starting an outbreak switches the layer /world=virus on (aliases:
+  outbreak, plague, infection, pandemic):
+
+      #   one in ten or more have it now          pale pink
+      *   one in fifty                            hot pink
+      :   one in five hundred                     pink
+      ·   fewer                                   dark pink
+      ·   it has been through here and gone       dim plum
+
+  The marks fill the empty land where people live, dotted where few
+  have it and solid where it rages. The lines of the map (borders,
+  coasts) inside a place that has it keep their shape and take its
+  colour. Names, airports, aircraft, fault lines, the outline of a
+  marked place, the data of /data and everything else /destruction
+  draws stay as they are.
+
+  /world=virus,off hides the picture. IT DOES NOT STOP THE OUTBREAK: it
+  runs in the background whatever is on screen, flights layer included.
+
+  The readout (top-left, unless /destruction=readout,off):
+
+      WORLD POPULATION   7,650,476,319     the world, less the dead
+      OUTBREAK DAY                 110
+      HAVE IT NOW           87,580,780
+      HAVE HAD IT          249,150,956     now, recovered or dead
+      DEAD OF IT             1,615,702
+
+  When it has run its course the status line says so, and the picture
+  and the figures stay until /destruction=reset.
+
+================================================================================
+ 3. WHAT /look SAYS
+================================================================================
+
+  outbreak: day 110 (running, time runs a day a second)   87,580,780 have it now, 249,150,956 have had it (3.3% of the world), 1,615,702 dead   in 133 countries
+              disease: each case infects 3 others, 1% die of it   make-believe   145,023 carriers have stepped off flights
+              most cases: China 197,209,597 (1,415,725 dead), India 31,670,532 (125,551 dead), ...
+              reached: China day 0, India day 18 by air, Indonesia day 32 by air, ... 121 more ..., Fiji day 108 by air
+              on screen: 204 cells marked   · few  : 1 in 500  * 1 in 50  # 1 in 10 have it, dim where it has passed
+
+  "reached" is the order countries got their first case: the first
+  eight and the last four, "by air" when it came on a flight and not
+  over a border. With the layer off the last line reads "not shown:
+  /world=virus shows it (it runs either way)".
+
+================================================================================
+ 4. HOW IT SPREADS
+================================================================================
+
+  THE PEOPLE   The Earth is cut into one-degree cells (about 110 km).
+               Each holds the people OLLIN's census puts there (a
+               country's population spread over its night lights):
+               under nine thousand cells have anybody in them. The
+               outbreak works on counts per cell, never on single
+               people, so the whole world costs a few milliseconds a
+               simulated day.
+
+  IN A CELL    Everybody is in one of five counts: never had it, caught
+               it (not yet catching), sick (and catching), recovered,
+               dead. Four times a simulated day people move from one to
+               the next. The more sick people there are, the more catch
+               it; the fewer who have never had it, the slower it goes.
+               Three days from catching it to passing it on, five days
+               passing it on. Nobody catches it twice.
+
+  BY LAND      A cell's sick also press on the eight cells around it
+               (8 parts in 100 of their contact is with neighbours).
+               A cell that does not have it yet gets its first case
+               whole or not at all: a throw of dice. The sea stops
+               this.
+
+  BY AIR       Every flight that lands is in the movement ledger
+               (flights.txt, section 4). The ledger asks the outbreak
+               how many aboard carried it: as many as the place the
+               flight left would give (where one in a hundred has it,
+               about one in a hundred aboard does; the sick fly a third
+               as much as the well). They step off where the flight
+               came down, into the most peopled cell by the airport. A
+               diverted flight carries them wherever it was sent.
+               /flight=ledger counts them as "Carriers".
+
+  This is why the flights matter and their picture does not: the
+  outbreak reads who landed where, whether or not /world=flights is on.
+
+================================================================================
+ 5. TIME
+================================================================================
+
+  The outbreak and the flights share one clock: they must agree what
+  time it is for a flight to carry anyone. While an outbreak runs, that
+  clock goes at the outbreak's speed, far faster than a flight is
+  watched at: with /world=flights on, the aircraft are a blur.
+
+  /flight -speed=... still sets the same clock, and slows the outbreak
+  with it (at "fast", ten minutes a second, a day of the outbreak takes
+  two and a half minutes). /destruction=virus -speed=... sets it back.
+
+  When the outbreak ends or is reset, the clock goes back to the speed
+  the flights had before it.
+
+  No two runs are quite alike: which flight a carrier is on is a throw
+  of dice, and the flights depend on the moment OLLIN was started.
+
+================================================================================
+ 6. WHAT IT DOES NOT KNOW
+================================================================================
+
+  * Nobody changes what they do: no quarantine, no closed borders, no
+    vaccine, no hospitals filling up.
+  * Everybody is the same: no ages, no cities denser than their cell.
+  * By land it only crosses to the next cell: no roads, no trains, no
+    ships. An island with no airport is never reached.
+  * The flights are the simulated ones (about a tenth of the world's
+    real traffic), unless a fork has given OLLIN a real flight source;
+    the outbreak does not care which.
+  * The people are the census's guess (see /destruction in
+    commands.txt): placed by light, so those who live without it are
+    missed.
+
+================================================================================
+ 7. WHERE IT LIVES
+================================================================================
+
+  internal/world/outbreak/     the domain; knows people and time, and
+                               nothing of flights, clocks or screens
+    grid.go                      the peopled cells
+    disease.go                   what spreads, in four numbers
+    outbreak.go                  the spread: start, advance, reset
+    travel.go                    carriers boarding and landing
+    report.go                    the counts: world, country, one place
+    layer.go                     /world=virus: marks, colours, speeds
+  internal/tools/ruintools/virus.go
+                               /destruction=virus: checks what was typed,
+                               asks the app with effects.OutbreakEffect
+  internal/ui/scene/outbreak.go
+                               the painter's side: drawn into every frame
+  internal/tui/outbreak.go     joins it to the census, the flight clock
+                               and the movement ledger; the heartbeat;
+                               words for /look and the readout

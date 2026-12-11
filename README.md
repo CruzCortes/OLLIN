@@ -146,8 +146,8 @@ only needs to run `ollin send` and `ollin play`.
 Tell it something like:
 
 > OLLIN is running in another terminal. Run `./bin/ollin send "/agent"` to
-> learn the commands and read `res/docs/agent-commands.txt`. Then show me
-> this year's largest earthquakes on the globe.
+> learn the commands and read `res/docs/commands/agent-commands.txt`. Then
+> show me this year's largest earthquakes on the globe.
 
 From there you ask questions in plain words. The agent looks up the data,
 picks the commands, and the globe in terminal 1 moves.
@@ -175,7 +175,18 @@ Two commands do all the work:
 
 ## Command menu
 
-The list of commands that you and the AI can run is in `res/docs`.
+The commands that you and the AI can run are described in plain text files
+in `res/docs/commands`:
+
+| File | What it covers |
+|---|---|
+| [commands.txt](res/docs/commands/commands.txt) | Every slash command |
+| [agent-commands.txt](res/docs/commands/agent-commands.txt) | Driving OLLIN from an AI agent in another terminal |
+| [look.txt](res/docs/commands/look.txt) | `/look`: what is showing, in words |
+| [data.txt](res/docs/commands/data.txt) | `/data`: drawing your own data file, and its format |
+| [focus.txt](res/docs/commands/focus.txt) | `/focus`: the close view of one place |
+| [flights.txt](res/docs/commands/flights.txt) | Air traffic and `/flight` |
+| [outbreak.txt](res/docs/commands/outbreak.txt) | `/destruction=virus` |
 
 ## License
 
