@@ -1,0 +1,245 @@
+# OLLIN .gitignore
+# Rule of thumb: source, specs, docs and vendored third_party source are tracked.
+# Build output, machine-local state and anything secret is not.
+#
+# Do NOT add a bare `core` pattern (the usual core-dump ignore): it would
+# ignore the core/ source directory.
+
+# ---------------------------------------------------------------------------
+# Secrets and signing material
+# ---------------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p8
+*.p12
+*.pfx
+*.cer
+*.der
+*.certSigningRequest
+*.mobileprovision
+*.provisionprofile
+*.keychain
+*.keychain-db
+id_rsa*
+id_ed25519*
+id_ecdsa*
+*.kdbx
+secrets/
+.netrc
+.npmrc
+.pypirc
+
+# ---------------------------------------------------------------------------
+# macOS
+# ---------------------------------------------------------------------------
+.DS_Store
+._*
+.Spotlight-V100
+.Trashes
+.fseventsd
+.AppleDouble
+.LSOverride
+
+# ---------------------------------------------------------------------------
+# Xcode
+# ---------------------------------------------------------------------------
+DerivedData/
+xcuserdata/
+*.xcuserstate
+*.xcscmblueprint
+*.xccheckout
+*.xcresult
+*.xcarchive
+*.dSYM/
+*.dSYM.zip
+*.hmap
+*.ipa
+
+# ---------------------------------------------------------------------------
+# Swift Package Manager
+# ---------------------------------------------------------------------------
+.build/
+.swiftpm/
+
+# ---------------------------------------------------------------------------
+# Go
+# ---------------------------------------------------------------------------
+/ollin
+*.exe
+*.test
+*.out
+go.work
+go.work.sum
+
+# ---------------------------------------------------------------------------
+# CMake / Ninja
+# ---------------------------------------------------------------------------
+build/
+cmake-build-*/
+CMakeCache.txt
+CMakeFiles/
+CMakeUserPresets.json
+cmake_install.cmake
+compile_commands.json
+.ninja_deps
+.ninja_log
+.cache/
+
+# ---------------------------------------------------------------------------
+# C / C++ / Swift build products
+# ---------------------------------------------------------------------------
+*.o
+*.obj
+*.a
+*.dylib
+*.so
+*.so.*
+*.gch
+*.pch
+*.swiftmodule
+*.swiftdoc
+
+# ---------------------------------------------------------------------------
+# Release and packaging output
+# ---------------------------------------------------------------------------
+dist/
+*.pkg
+*.dmg
+*.app/
+*.systemextension/
+
+# ---------------------------------------------------------------------------
+# Sanitizers, coverage and fuzzing
+# (seed corpora are tracked on purpose; crash reproducers are promoted to
+#  replay tests by hand, not committed raw)
+# ---------------------------------------------------------------------------
+*.profraw
+*.profdata
+*.gcda
+*.gcno
+crash-*
+leak-*
+timeout-*
+oom-*
+slow-unit-*
+
+# ---------------------------------------------------------------------------
+# Python (replay suite, benchmarks)
+# ---------------------------------------------------------------------------
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ---------------------------------------------------------------------------
+# Local test and benchmark output
+# ---------------------------------------------------------------------------
+replay/out/
+bench/results/
+*.log
+
+# ---------------------------------------------------------------------------
+# Runtime data (ledger index, label store) created by local runs
+# ---------------------------------------------------------------------------
+*.sqlite
+*.sqlite3
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+
+# ---------------------------------------------------------------------------
+# Development VMs and OS images (multi-GB)
+# ---------------------------------------------------------------------------
+*.ipsw
+*.iso
+*.img
+*.qcow2
+*.vmdk
+*.utm/
+
+# ---------------------------------------------------------------------------
+# Editors and local tooling
+# ---------------------------------------------------------------------------
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ---------------------------------------------------------------------------
+# AI development tools
+#
+# AI-assisted code is welcome. AI tool files are not.
+# Keep your agent setup to yourself: instruction files (CLAUDE.md, AGENTS.md),
+# rules, plans, notes, logs and transcripts written by or for an AI coding
+# tool stay on your machine, so one person's setup never affects another's.
+# Project documentation belongs in docs/ and is written and reviewed by people.
+#
+# You own every line you push, whether you wrote it or an AI did.
+# Read it, test it and make sure you understand it before you push. If you
+# cannot explain what a change does and why, it is not ready for review.
+# ---------------------------------------------------------------------------
+# Claude Code
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+.mcp.json
+# Codex and other AGENTS.md-based tools
+AGENTS.md
+AGENTS.override.md
+.codex/
+# Gemini CLI
+GEMINI.md
+.gemini/
+# Cursor
+.cursor/
+.cursorrules
+.cursorignore
+.cursorindexingignore
+# GitHub Copilot
+.github/copilot-instructions.md
+.github/instructions/
+# Windsurf
+.windsurf/
+.windsurfrules
+# Aider
+.aider*
+# Cline, Roo, Continue
+.clinerules
+.clinerules/
+.roo/
+.roorules
+.continue/
+# Agent Skills (shared SKILL.md standard, read by most tools)
+SKILL.md
+.agents/
+.github/skills/
+.claude-plugin/
+# GitHub Copilot prompts, agents and chat modes
+.github/prompts/
+.github/agents/
+.github/chatmodes/
+# OpenCode
+.opencode/
+opencode.json
+# Kiro, Junie, Amazon Q, Augment, Trae, Codeium, Goose
+.kiro/
+.junie/
+.amazonq/
+.augment/
+.trae/
+.codeium/
+.goosehints
+# Zed
+.zed/
+.rules
+# Saved AI chat history
+.specstory/
